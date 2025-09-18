@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+    <title>打字武俠傳奇 - 鍵指江湖 (節奏與佈局優化版)</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            font-family: 'SimSun', 'Microsoft JhengHei', sans-serif;
+            background-color: #000; 
+        }
+        #game-wrapper {
+            width: 100%; height: 100%; display: flex;
+            justify-content: center; align-items: center;
+            position: relative;
+        }
+        #game-container {
+            width: 100%;
+            height: 100%;
+            max-width: 960px;
+            max-height: 640px;
+            aspect-ratio: 960 / 640;
+            position: relative;
+            border: 4px solid #302010;
+            box-shadow: 0 0 0 2px #c0a070, inset 0 0 0 2px #c0a070;
+            image-rendering: pixelated;
+            overflow: hidden;
+            margin: auto;
+        }
+        #title-screen-container {
+            width: 100%; height: 100%;
+            background-image: url('https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/title_background_inkwash.jpg'); 
+            background-size: cover; background-position: center;
+            display: flex; justify-content: space-between; align-items: center;
+            position: relative; padding: 20px; box-sizing: border-box;
+        }
+        #game-logo-title { position: absolute; top: 30px; left: 50%; transform: translateX(-50%); z-index: 10; }
+        #game-logo-title img { width: 300px; height: auto; image-rendering: pixelated; }
+        #menu-buttons-title { display: flex; flex-direction: column; gap: 15px; margin-left: 5%; z-index: 5; }
+        .pixel-button {
+            background-color: #e0c090; border: 2px solid #403020; color: #302010;
+            padding: 10px 25px; font-size: 1.1em; text-align: center;
+            min-width: 200px; border-radius: 0; cursor: pointer;
+            transition: background-color 0.1s, transform 0.1s, box-shadow 0.1s;
+            box-shadow: 2px 2px 0px 0px #403020; image-rendering: pixelated; letter-spacing: 1px;
+            font-family: 'SimSun', sans-serif;
+        }
+        .pixel-button:hover { background-color: #f0d8a8; transform: translate(-1px, -1px); box-shadow: 3px 3px 0px 0px #403020; }
+        .pixel-button:active { background-color: #c8b080; transform: translate(1px, 1px); box-shadow: 1px 1px 0px 0px #403020; }
+        .pixel-button:disabled { background-color: #a09080; border-color: #605040; color: #706050; box-shadow: 1px 1px 0px 0px #605040; transform: none; cursor: not-allowed;}
+        #character-art-title { height: 70%; max-height: 450px; width: auto; margin-right: 5%; z-index: 3; }
+        #character-art-title img { height: 100%; width: auto; object-fit: contain; display: block; image-rendering: pixelated; }
+        #player-name-modal {
+            display: none; position: absolute; z-index: 1001; left: 0; top: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.85); justify-content: center; align-items: center;
+        }
+        #player-name-content {
+            background-color: #d8c8b0; padding: 30px; border: 3px solid #403020;
+            text-align: center; box-shadow: 4px 4px 0px 0px #302010; color: #302010; width: 350px;
+        }
+        #player-name-content h2 { font-family: 'KaiTi', serif; font-size: 1.8em; margin-bottom: 20px; color: #302010; }
+        #player-name-input {
+            padding: 10px; font-size: 1.1em; border-radius: 0; border: 2px solid #605040;
+            width: 80%; margin-bottom: 25px; background-color: #f0e0c0;
+            font-family: 'SimSun', sans-serif; color: #302010; text-align: center;
+        }
+        .screen {
+            display: none; flex-direction: column;
+            width: 100%; height: 100%;
+            box-sizing: border-box;
+            position: absolute; top: 0; left: 0;
+            background-size: cover; background-position: center;
+            image-rendering: pixelated; 
+        }
+        .screen.active { display: flex; }
+        
+        /* 主畫面樣式 */
+        #main-screen { background-image: url('https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/backgrounds/main_game_pixel_background.jpg'); justify-content: flex-start; /* [佈局修復] 改為 flex-start */ align-items: center; }
+        
+        #main-screen-top-ui {
+            position: absolute;
+            top: 15px; left: 50%;
+            transform: translateX(-50%);
+            width: 90%; max-width: 450px;
+            background-color: rgba(30,20,10,0.75);
+            padding: 8px 15px;
+            border-radius: 8px; border: 2px solid #705030;
+            z-index: 10;
+            display: flex; flex-direction: column; align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            color: #f0e0c0;
+        }
+        .top-ui-player-info { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 5px; }
+        #player-name-display-top { font-family: 'KaiTi', serif; font-size: 1.2em; color: #ffd700; }
+        #player-level-display-top { font-size: 1em; color: #f0c0a0; }
+        .top-ui-exp-bar .stat-label { min-width: 35px; color: #d0b090; font-size: 0.9em; margin-right: 5px;}
+        .top-ui-exp-bar { width: 100%; }
+
+        #main-content-middle-area { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; height: 100%; padding: 20px; padding-top: 100px; padding-bottom: 110px; /* [佈局修復] 增加底部留白 */ box-sizing: border-box; }
+        #main-player-character-area { flex-basis: 45%; height: 100%; display: flex; justify-content: flex-end; flex-direction: column; align-items: center; }
+        #player-full-body-art-main { max-height: 100%; max-width: 100%; object-fit: contain; filter: drop-shadow(0px 0px 12px rgba(255, 223, 150, 0.4)); }
+        #main-player-stats-panel { flex-basis: 50%; background-color: rgba(40, 30, 20, 0.88); border: 3px solid #705030; border-radius: 8px; padding: 12px; color: #f0e0c0; }
+        .panel-title { font-family: 'KaiTi', serif; font-size: 1.6em; text-align: center; padding-bottom: 8px; border-bottom: 2px solid #b08850; margin-bottom: 8px; color: #ffd700; text-shadow: 1px 1px 2px #000;}
+        .stat-item { display: flex; align-items: center; font-size: 0.95em; margin-bottom: 5px; }
+        .stat-icon { width: 24px; height: 24px; margin-right: 8px; }
+        .stat-label { color: #d0b090; min-width: 50px; font-size: 0.9em; }
+        .stat-value { font-weight: bold; }
+        .progress-bar-container { height: 16px; flex-grow: 1; margin: 0 8px; background-color: #2a2015; border: 1px solid #1e140b; border-radius: 3px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.5); }
+        .progress-bar-fill { height: 100%; transition: width 0.3s ease-out; }
+        .hp-fill { background: linear-gradient(to right, #c0392b, #e74c3c); }
+        .exp-bar-fill { background: linear-gradient(to right, #FFEB3B, #FFC107); }
+        #main-action-buttons-container { position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; z-index: 3; padding: 8px 15px; background-color: rgba(20,10,0,0.55); border-radius: 50px; }
+        .main-action-button { background-color: #b88a5a; border: 2px solid #503010; color: #fff8e1; width: 64px; height: 64px; border-radius: 50%; cursor: pointer; transition: all 0.15s; box-shadow: 3px 3px 0px 0px #403020; display: flex; flex-direction: column; justify-content: center; align-items: center; text-shadow: 1px 1px 1px #302010; background-image: url('https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/ui/button_wood_texture.png'); background-size: cover; }
+        .main-action-button:hover { transform: translate(-2px, -2px) scale(1.05); box-shadow: 5px 5px 0px 0px #302010; }
+        .main-action-button:active { transform: translate(1px, 1px) scale(0.98); box-shadow: 1px 1px 0px 0px #403020; }
+        .menu-button-icon { width: 28px; height: 28px; margin-bottom: 2px; filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.7)); }
+        .main-action-button span { font-size: 0.75em; } 
+
+        #battle-screen { background-image: url('https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/backgrounds/battle_pixel_background.jpg'); justify-content: space-between; align-items: center; padding: 15px; box-sizing: border-box; }
+        #battle-top-area { display: flex; justify-content: space-between; align-items: flex-end; width: 100%; flex-grow: 1; min-height: 150px; }
+        #battle-player-display, #battle-monster-display { flex-basis: 45%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; }
+        #battle-player-art, #battle-monster-art { max-height: 90%; max-width: 100%; object-fit: contain; transition: transform 0.2s ease-out; }
+        .status-bar-container { width: 80%; max-width: 200px; background-color: rgba(0,0,0,0.6); padding: 5px; border: 1px solid #8c6f4f; border-radius: 5px; margin-bottom: 5px; }
+        .status-bar-container p { margin: 0 0 5px 0; color: #ffd700; text-align: center; font-size: 0.9em; text-shadow: 1px 1px #000; }
+        .hp-bar-container { height: 12px; background-color: #2a2015; border: 1px solid #1e140b; border-radius: 3px; overflow: hidden; }
+        #typing-challenge-area { width: 90%; max-width: 700px; margin: 15px 0 auto; text-align: center; background-color: rgba(50,40,30,0.92); border: 2px solid #806040; border-radius: 8px; padding: 12px; color: #f0e0c0; z-index: 5; position: relative; }
+        #retreat-btn { position: absolute; top: 10px; right: 10px; background-color: #904040; color: #f0e0c0; border: 1px solid #602020; padding: 5px 10px; font-size: 0.8em; cursor: pointer; box-shadow: 1px 1px 0 #402020; }
+        #retreat-btn:hover { background-color: #a05050; }
+        #typing-challenge-prompt { font-family: 'KaiTi', serif; font-size: 1.1em; color: #ffd700; margin-bottom: 10px; margin-top: 0; }
+        #target-text-display { font-size: 1.6em; font-family: 'SimSun', 'monospace'; background-color: rgba(0,0,0,0.3); padding: 8px; border-radius: 5px; min-height: 42px; display: flex; justify-content: center; align-items: center; letter-spacing: 2px; }
+        #typing-input { margin-top: 12px; padding: 8px; font-size: 1.1em; border-radius: 0; border: 2px solid #605040; width: 80%; max-width: 400px; background-color: #f0e0c0; font-family: 'SimSun', sans-serif; color: #302010; text-align: center; }
+        
+        .correct-char { color: #90ee90; }
+        .incorrect-char { color: #f08080; background-color: rgba(200, 50, 50, 0.3); }
+        .current-char { background-color: #ffd700; color: #302010; border-radius: 2px; padding: 0 2px; }
+        
+        #battle-result-popup { display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background-color: #d8c8b0; padding: 30px 35px; border: 3px solid #402010; text-align: center; box-shadow: 6px 6px 0px 0px #302010; color: #302010; width: 90%; max-width: 400px; z-index: 100; }
+        #battle-result-popup h2 { font-family: 'KaiTi', serif; font-size: 2.2em; color: #a0522d; }
+        #battle-result-popup p { font-size: 1.15em; line-height: 1.5; margin: 15px 0; }
+
+        @keyframes shake-anim { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-5px); } }
+        .shake { animation: shake-anim 0.3s ease-in-out; }
+        .battle-damage-text { position: absolute; font-size: 1.8em; font-weight: bold; color: red; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 0px 0px 3px #000; animation: damageTextFloat 0.8s ease-out forwards; pointer-events: none; z-index: 100; }
+        @keyframes damageTextFloat { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-60px) scale(0.8); opacity: 0; } }
+        #level-up-effect-container { display: none; position:absolute; top:0; left:0; width:100%; height:100%; justify-content:center; align-items:center; flex-direction:column; background-color:rgba(0,0,0,0.6); z-index:10000; pointer-events: none; }
+        #level-up-effect-container img { width: 250px; animation: levelUpZoom 0.5s ease-out, levelUpGlow 1.5s ease-in-out infinite alternate 0.3s; }
+        #level-up-effect-container p { color:gold; font-size:2.5em; font-family:'KaiTi', serif; text-shadow: 0 0 10px gold, 2px 2px 3px #000; margin-top: 10px; animation: levelUpTextAppear 0.8s ease-out; }
+        @keyframes levelUpZoom { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes levelUpGlow { from { filter: drop-shadow(0 0 8px gold); } to { filter: drop-shadow(0 0 20px orange); } }
+        @keyframes levelUpTextAppear { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 768px) {
+            #main-content-middle-area {
+                flex-direction: column;
+                justify-content: flex-start;
+                align-items: center;
+                padding-top: 100px; /* [佈局修復] 為頂部HUD保留足夠空間 */
+                padding-bottom: 110px; /* [佈局修復] 為底部按鈕保留足夠空間 */
+                gap: 15px;
+            }
+            #main-player-character-area { flex-basis: auto; height: 45%; max-height: 250px; order: 1; }
+            #main-player-stats-panel { flex-basis: auto; width: 90%; max-width: 400px; order: 2; }
+            #battle-top-area { flex-direction: column-reverse; justify-content: center; gap: 10px; flex-grow: 0.8; }
+        }
+        @media (max-width: 480px) {
+            .pixel-button { font-size: 1em; padding: 8px 15px; min-width: 150px; }
+            #main-action-buttons-container { flex-wrap: wrap; justify-content: center; border-radius: 15px; width: 90%; bottom: 10px; }
+            .main-action-button { width: 60px; height: 60px; }
+            .menu-button-icon { width: 24px; height: 24px; }
+            #typing-challenge-prompt { font-size: 1em; }
+            #target-text-display { font-size: 1.3em; }
+            #typing-input { font-size: 1em; }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-wrapper">
+        <div id="game-container">
+            <div id="title-screen-container">
+                <div id="game-logo-title"><img src="https://i.imgur.com/8Qp4YJ8.png" alt="打字武俠傳奇"></div>
+                <div id="menu-buttons-title">
+                    <button id="new-game-btn" class="pixel-button">初入江湖 (新遊戲)</button>
+                    <button id="load-game-btn" class="pixel-button" disabled>再續前緣 (讀取)</button>
+                </div>
+                <div id="character-art-title"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/characters/title_character_pixel.gif" alt="角色立繪"></div>
+            </div>
+
+            <div id="player-name-modal" class="screen">
+                <div id="player-name-content">
+                    <h2>請為你的角色命名</h2>
+                    <input type="text" id="player-name-input" maxlength="10" placeholder="輸入角色名稱">
+                    <button id="confirm-player-name-btn" class="pixel-button">確定</button>
+                </div>
+            </div>
+
+            <div id="main-screen" class="screen">
+                <div id="main-screen-top-ui">
+                    <div class="top-ui-player-info">
+                        <span id="player-name-display-top"></span>
+                        <span id="player-level-display-top"></span>
+                    </div>
+                    <div class="stat-item top-ui-exp-bar">
+                        <span class="stat-label">經驗:</span>
+                        <div class="progress-bar-container"><div id="player-exp-bar-fill" class="progress-bar-fill exp-bar-fill"></div></div>
+                        <span id="player-exp-value" class="stat-value"></span>
+                    </div>
+                </div>
+
+                <div id="main-content-middle-area">
+                    <div id="main-player-character-area">
+                        <img id="player-full-body-art-main" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/characters/player/full/player_art_1-10.png" alt="玩家立繪">
+                    </div>
+                    <div id="main-player-stats-panel">
+                        <h3 class="panel-title">能力總覽</h3>
+                        <div class="stat-item"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/ui/icon_hp_pixel.png" class="stat-icon" alt="HP"><span class="stat-label">生命:</span><div class="progress-bar-container"><div id="player-hp-bar-fill" class="progress-bar-fill hp-fill"></div></div><span id="player-hp-value" class="stat-value"></span></div>
+                        <div class="stat-item"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/ui/icon_atk_pixel.png" class="stat-icon" alt="ATK"><span class="stat-label">攻擊:</span><span id="player-atk-value" class="stat-value"></span></div>
+                        <div class="stat-item"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/ui/icon_def_pixel.png" class="stat-icon" alt="DEF"><span class="stat-label">防禦:</span><span id="player-def-value" class="stat-value"></span></div>
+                        <div class="stat-item"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/ui/icon_stage_pixel.png" class="stat-icon" alt="STAGE"><span class="stat-label">關卡:</span><span id="stage-value" class="stat-value"></span></div>
+                    </div>
+                </div>
+                <nav id="main-action-buttons-container">
+                    <button id="action-adventure-btn" class="main-action-button"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/ui/icon_sword_pixel.png" class="menu-button-icon"><span>歷練</span></button>
+                    <button id="action-save-btn" class="main-action-button"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/ui/icon_save_pixel.png" class="menu-button-icon"><span>存檔</span></button>
+                    <button id="action-exit-to-title-btn" class="main-action-button"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/ui/icon_exit_pixel.png" class="menu-button-icon"><span>返回</span></button>
+                </nav>
+            </div>
+
+            <div id="battle-screen" class="screen">
+                <div id="battle-top-area">
+                    <div id="battle-player-display"><div class="status-bar-container"><p id="battle-player-name"></p><div class="hp-bar-container"><div id="battle-player-hp-fill" class="progress-bar-fill hp-fill"></div></div></div><img id="battle-player-art" alt="玩家"></div>
+                    <div id="battle-monster-display"><div class="status-bar-container"><p id="battle-monster-name"></p><div class="hp-bar-container"><div id="battle-monster-hp-fill" class="progress-bar-fill hp-fill" style="background: linear-gradient(to right, #7f0000, #a04000);"></div></div></div><img id="battle-monster-art" alt="怪物"></div>
+                </div>
+                <div id="typing-challenge-area">
+                    <button id="retreat-btn" title="撤退">撤</button>
+                    <h3 id="typing-challenge-prompt">請謄寫以下古籍殘章以發動攻擊：</h3>
+                    <div id="target-text-display">準備戰鬥...</div>
+                    <input type="text" id="typing-input" placeholder="在此輸入..." autocomplete="off" spellcheck="false">
+                </div>
+                <div id="battle-result-popup"><h2 id="battle-result-title"></h2><p id="battle-result-rewards"></p><button id="battle-result-continue-btn" class="pixel-button">繼續</button></div>
+            </div>
+
+            <div id="level-up-effect-container"><img src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/effects/effect_levelup_animation.gif" alt="升級！"><p>等級提升！</p></div>
+        </div>
+    </div>
+    
+    <audio id="bgm-title" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/bgm_title_screen.mp3" loop></audio>
+    <audio id="bgm-main" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/bgm_main_game.mp3" loop></audio>
+    <audio id="bgm-battle" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/bgm_battle.mp3" loop></audio>
+    <audio id="sfx-click" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/sfx_button_click.mp3"></audio>
+    <audio id="sfx-type" src="https://cdn.pixabay.com/audio/2022/03/15/audio_73ed5f432f.mp3"></audio>
+    <audio id="sfx-correct" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/sfx_answer_correct.mp3"></audio>
+    <audio id="sfx-wrong" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/sfx_answer_wrong.mp3"></audio>
+    <audio id="sfx-player-attack" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/sfx_player_attack.mp3"></audio>
+    <audio id="sfx-monster-attack" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/sfx_monster_attack.mp3"></audio>
+    <audio id="sfx-victory" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/sfx_battle_win.mp3"></audio>
+    <audio id="sfx-defeat" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/sfx_battle_lose.mp3"></audio>
+    <audio id="sfx-levelup" src="https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/audio/sfx_level_up.mp3"></audio>
+
+    <script>
+        // DOM 元素
+        const dom = {
+            gameContainer: document.getElementById('game-container'),
+            titleScreen: document.getElementById('title-screen-container'),
+            playerNameModal: document.getElementById('player-name-modal'),
+            mainScreen: document.getElementById('main-screen'),
+            battleScreen: document.getElementById('battle-screen'),
+            newGameBtn: document.getElementById('new-game-btn'),
+            loadGameBtn: document.getElementById('load-game-btn'),
+            confirmPlayerNameBtn: document.getElementById('confirm-player-name-btn'),
+            playerNameInput: document.getElementById('player-name-input'),
+            playerNameDisplayTop: document.getElementById('player-name-display-top'),
+            playerLevelDisplayTop: document.getElementById('player-level-display-top'),
+            playerFullBodyArtMain: document.getElementById('player-full-body-art-main'),
+            playerHpBarFill: document.getElementById('player-hp-bar-fill'),
+            playerHpValue: document.getElementById('player-hp-value'),
+            playerExpBarFill: document.getElementById('player-exp-bar-fill'),
+            playerExpValue: document.getElementById('player-exp-value'),
+            playerAtkValue: document.getElementById('player-atk-value'),
+            playerDefValue: document.getElementById('player-def-value'),
+            stageValue: document.getElementById('stage-value'),
+            adventureBtn: document.getElementById('action-adventure-btn'),
+            saveBtn: document.getElementById('action-save-btn'),
+            exitToTitleBtn: document.getElementById('action-exit-to-title-btn'),
+            battlePlayerName: document.getElementById('battle-player-name'),
+            battlePlayerHpFill: document.getElementById('battle-player-hp-fill'),
+            battlePlayerArt: document.getElementById('battle-player-art'),
+            battleMonsterName: document.getElementById('battle-monster-name'),
+            battleMonsterHpFill: document.getElementById('battle-monster-hp-fill'),
+            battleMonsterArt: document.getElementById('battle-monster-art'),
+            targetTextDisplay: document.getElementById('target-text-display'),
+            typingInput: document.getElementById('typing-input'),
+            retreatBtn: document.getElementById('retreat-btn'),
+            battleResultPopup: document.getElementById('battle-result-popup'),
+            battleResultTitle: document.getElementById('battle-result-title'),
+            battleResultRewards: document.getElementById('battle-result-rewards'),
+            battleResultContinueBtn: document.getElementById('battle-result-continue-btn'),
+            levelUpEffectContainer: document.getElementById('level-up-effect-container'),
+        };
+
+        const sounds = {
+            bgmTitle: document.getElementById('bgm-title'),
+            bgmMain: document.getElementById('bgm-main'),
+            bgmBattle: document.getElementById('bgm-battle'),
+            click: document.getElementById('sfx-click'),
+            type: document.getElementById('sfx-type'),
+            correct: document.getElementById('sfx-correct'),
+            wrong: document.getElementById('sfx-wrong'),
+            playerAttack: document.getElementById('sfx-player-attack'),
+            monsterAttack: document.getElementById('sfx-monster-attack'),
+            victory: document.getElementById('sfx-victory'),
+            defeat: document.getElementById('sfx-defeat'),
+            levelup: document.getElementById('sfx-levelup'),
+        };
+        let audioInitialized = false;
+
+        let player = null;
+        let currentBattle = null;
+        const SAVE_KEY = 'typingWuxiaSaveData_v3_rwd_balanced';
+
+        const chineseVocabulary = {
+            level1: ["蘋果", "香蕉", "鉛筆", "書本", "桌子", "椅子", "太陽", "月亮", "星星", "河流"],
+            level2: ["圖書館", "博物館", "運動場", "電腦", "網際網路", "科學家", "藝術家"],
+            level3: ["畫龍點睛", "一箭雙鵰", "守株待兔", "亡羊補牢", "對牛彈琴", "畫蛇添足", "掩耳盜鈴"],
+            level4: ["床前明月光", "春眠不覺曉", "野火燒不盡", "誰知盤中飧", "國破山河在"]
+        };
+
+        // [節奏調整] 修改怪物數值
+        const monsters = [
+            { name: "幼狼妖", sprite: "https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/monsters/wolf_cub.gif", hp: 15, atk: 8, def: 2, exp: 15 },
+            { name: "發怒野豬", sprite: "https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/monsters/boar_angry.gif", hp: 40, atk: 12, def: 5, exp: 25 },
+            { name: "精英石偶", sprite: "https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/monsters/stone_golem_elite.gif", hp: 100, atk: 18, def: 10, exp: 50 },
+            { name: "洞穴巨魔 (頭目)", sprite: "https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/monsters/cave_troll_boss.gif", hp: 250, atk: 25, def: 15, exp: 120 },
+            { name: "霜寒冰龍 (最終頭目)", sprite: "https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/monsters/frost_wyrm_boss.gif", hp: 500, atk: 40, def: 25, exp: 300 }
+        ];
+        
+        function saveGame() { if (player) { localStorage.setItem(SAVE_KEY, JSON.stringify(player)); alert("進度已儲存！"); } }
+        function loadGame() {
+            const savedData = localStorage.getItem(SAVE_KEY);
+            if (savedData) { player = JSON.parse(savedData); alert(`歡迎回來，${player.name}！`); updateMainUI(); switchToScreen(dom.mainScreen); } 
+            else { alert("找不到存檔！"); }
+        }
+        function checkSaveFile() { dom.loadGameBtn.disabled = !localStorage.getItem(SAVE_KEY); }
+
+        function initializeAudio() {
+            if (audioInitialized) return;
+            Object.values(sounds).forEach(sound => { sound.volume = sound.id.includes('bgm') ? 0.3 : 0.6; sound.load(); });
+            audioInitialized = true;
+        }
+
+        function playSound(sound) { if (!audioInitialized) return; sound.currentTime = 0; sound.play().catch(e => {}); }
+
+        function playMusic(music) {
+            if (!audioInitialized) return;
+            Object.values(sounds).filter(s => s.id.includes('bgm')).forEach(bgm => { if(!bgm.paused) { bgm.pause(); bgm.currentTime = 0; } });
+            music.play().catch(e => {});
+        }
+
+        function switchToScreen(screenElement) {
+            [dom.titleScreen, dom.playerNameModal, dom.mainScreen, dom.battleScreen].forEach(s => s.style.display = 'none');
+            if (screenElement) { screenElement.style.display = 'flex'; screenElement.classList.add('active'); }
+            if(screenElement === dom.titleScreen) playMusic(sounds.bgmTitle);
+            if(screenElement === dom.mainScreen) playMusic(sounds.bgmMain);
+            if(screenElement === dom.battleScreen) playMusic(sounds.bgmBattle);
+        }
+
+        function createPlayer(name) {
+            const baseAvatar = "https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/characters/player/full/player_art_1-10.png";
+            const baseBattleAvatar = "https://html-classic.itch.zone/html/13782817/%E6%AD%A6%E4%BF%A0%E7%AD%94%E9%A1%8C%E5%82%B3/images/characters/player/battle/player_battle_1-10.png";
+            return { name, level: 1, exp: 0, hp: 100, maxHp: 100, atk: 10, def: 5, stage: 1, avatar: baseAvatar, battleAvatar: baseBattleAvatar };
+        }
+
+        function updateMainUI() {
+            if(!player) return;
+            dom.playerNameDisplayTop.textContent = player.name;
+            dom.playerLevelDisplayTop.textContent = `等級 ${player.level}`;
+            dom.playerFullBodyArtMain.src = player.avatar;
+            dom.playerHpBarFill.style.width = `${(player.hp / player.maxHp) * 100}%`;
+            dom.playerHpValue.textContent = `${player.hp} / ${player.maxHp}`;
+            const expToNext = getExpToNextLevel(player.level);
+            dom.playerExpBarFill.style.width = `${(player.exp / expToNext) * 100}%`;
+            dom.playerExpValue.textContent = `${player.exp} / ${expToNext}`;
+            dom.playerAtkValue.textContent = player.atk;
+            dom.playerDefValue.textContent = player.def;
+            dom.stageValue.textContent = player.stage;
+        }
+        
+        function getExpToNextLevel(level) { return 50 + (level * 50); }
+
+        function gainExp(amount) {
+            player.exp += amount;
+            const expToNext = getExpToNextLevel(player.level);
+            if (player.exp >= expToNext) {
+                player.level++;
+                player.exp -= expToNext;
+                player.maxHp += 20;
+                player.hp = player.maxHp;
+                player.atk += 5;
+                player.def += 2;
+                playSound(sounds.levelup);
+                dom.levelUpEffectContainer.style.display = 'flex';
+                setTimeout(() => { dom.levelUpEffectContainer.style.display = 'none'; }, 2800);
+            }
+        }
+        
+        function createWordDeck() {
+            const vocabLevel = Math.min(Math.ceil(player.level / 5), 4);
+            const levelKey = `level${vocabLevel}`;
+            let deck = [...chineseVocabulary[levelKey]];
+            for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+            return deck;
+        }
+
+        function startBattle() {
+            const monsterIndex = Math.min(player.stage - 1, monsters.length - 1);
+            const monsterData = { ...monsters[monsterIndex] };
+            monsterData.currentHp = monsterData.hp;
+            currentBattle = { player, monster: monsterData, turn: 'player', wordDeck: createWordDeck() };
+            dom.battlePlayerName.textContent = player.name;
+            dom.battlePlayerArt.src = player.battleAvatar;
+            dom.battleMonsterName.textContent = currentBattle.monster.name;
+            dom.battleMonsterArt.onload = updateBattleUI;
+            dom.battleMonsterArt.src = currentBattle.monster.sprite;
+            updateBattleUI();
+            switchToScreen(dom.battleScreen);
+            showTypingChallenge();
+            window.addEventListener('beforeunload', beforeUnloadHandler);
+        }
+        
+        function showTypingChallenge() {
+            if (currentBattle.wordDeck.length === 0) currentBattle.wordDeck = createWordDeck();
+            currentBattle.targetSpell = currentBattle.wordDeck.pop();
+            dom.targetTextDisplay.innerHTML = highlightText(currentBattle.targetSpell, '');
+            dom.typingInput.value = '';
+            dom.typingInput.disabled = false;
+            dom.typingInput.focus();
+        }
+
+        function handleTypingInput() {
+            if (!currentBattle || currentBattle.turn !== 'player') return;
+            playSound(sounds.type);
+            dom.targetTextDisplay.innerHTML = highlightText(currentBattle.targetSpell, dom.typingInput.value);
+        }
+
+        function checkSpell(event) {
+            if (event.key !== 'Enter' || !currentBattle || currentBattle.turn !== 'player') return;
+            dom.typingInput.disabled = true;
+            if (dom.typingInput.value.trim() === currentBattle.targetSpell) { playSound(sounds.correct); playerTurn(); } 
+            else { playSound(sounds.wrong); dom.typingInput.classList.add('shake'); setTimeout(() => dom.typingInput.classList.remove('shake'), 300); monsterTurn(); }
+        }
+        
+        function playerTurn() {
+            playSound(sounds.playerAttack);
+            dom.battlePlayerArt.style.transform = 'translateX(50px) scale(1.1)';
+            const damage = Math.max(1, player.atk - currentBattle.monster.def);
+            currentBattle.monster.currentHp = Math.max(0, currentBattle.monster.currentHp - damage);
+            setTimeout(() => {
+                dom.battlePlayerArt.style.transform = '';
+                dom.battleMonsterArt.classList.add('shake');
+                showDamageNumber(dom.battleMonsterArt, damage);
+                updateBattleUI();
+                setTimeout(() => {
+                    dom.battleMonsterArt.classList.remove('shake');
+                    if (currentBattle.monster.currentHp <= 0) endBattle(true);
+                    else monsterTurn();
+                }, 500);
+            }, 200);
+        }
+
+        function monsterTurn() {
+            currentBattle.turn = 'monster';
+            setTimeout(() => {
+                playSound(sounds.monsterAttack);
+                dom.battleMonsterArt.style.transform = 'translateX(-50px) scale(1.1)';
+                const damage = Math.max(1, currentBattle.monster.atk - player.def);
+                player.hp = Math.max(0, player.hp - damage);
+                setTimeout(() => {
+                    dom.battleMonsterArt.style.transform = '';
+                    dom.battlePlayerArt.classList.add('shake');
+                    showDamageNumber(dom.battlePlayerArt, damage);
+                    updateBattleUI();
+                    setTimeout(() => {
+                        dom.battlePlayerArt.classList.remove('shake');
+                        if (player.hp <= 0) endBattle(false);
+                        else { currentBattle.turn = 'player'; showTypingChallenge(); }
+                    }, 500);
+                }, 300);
+            }, 800);
+        }
+        
+        function endBattle(isVictory) {
+            window.removeEventListener('beforeunload', beforeUnloadHandler);
+            dom.battleResultPopup.style.display = 'flex';
+            if(isVictory) {
+                playSound(sounds.victory);
+                dom.battleResultTitle.textContent = "戰鬥勝利！";
+                const expGained = currentBattle.monster.exp;
+                dom.battleResultRewards.textContent = `獲得經驗: ${expGained}`;
+                gainExp(expGained);
+                player.stage++;
+            } else {
+                playSound(sounds.defeat);
+                dom.battleResultTitle.textContent = "戰鬥失敗...";
+                dom.battleResultRewards.textContent = "勝敗乃兵家常事，請返回宗門休整。";
+                player.hp = Math.max(1, Math.floor(player.maxHp * 0.1));
+            }
+            updateMainUI();
+        }
+
+        function updateBattleUI() {
+            if(!player || !currentBattle) return;
+            dom.battlePlayerHpFill.style.width = `${(player.hp / player.maxHp) * 100}%`;
+            dom.battleMonsterHpFill.style.width = `${(currentBattle.monster.currentHp / currentBattle.monster.hp) * 100}%`;
+        }
+
+        function highlightText(target, input) {
+            let result = '';
+            for (let i = 0; i < target.length; i++) {
+                if (i < input.length) result += `<span class="${input[i] === target[i] ? 'correct-char' : 'incorrect-char'}">${target[i]}</span>`;
+                else if (i === input.length) result += `<span class="current-char">${target[i]}</span>`;
+                else result += target[i];
+            }
+            return result;
+        }
+
+        function showDamageNumber(targetElement, amount) {
+            const damageText = document.createElement('div');
+            damageText.className = 'battle-damage-text';
+            damageText.textContent = amount;
+            const rect = targetElement.getBoundingClientRect();
+            const containerRect = dom.gameContainer.getBoundingClientRect();
+            const left = (rect.left - containerRect.left) + (rect.width / 2) - 15;
+            const top = (rect.top - containerRect.top) - 10;
+            damageText.style.left = `${left}px`;
+            damageText.style.top = `${top}px`;
+            dom.battleScreen.appendChild(damageText);
+            setTimeout(() => { if (damageText.parentElement) damageText.remove(); }, 750);
+        }
+        
+        function beforeUnloadHandler(event) { event.preventDefault(); event.returnValue = ''; }
+
+        dom.newGameBtn.addEventListener('click', () => { playSound(sounds.click); initializeAudio(); switchToScreen(dom.playerNameModal); dom.playerNameInput.focus(); });
+        dom.loadGameBtn.addEventListener('click', () => { playSound(sounds.click); initializeAudio(); loadGame(); });
+        dom.confirmPlayerNameBtn.addEventListener('click', () => {
+            playSound(sounds.click);
+            const name = dom.playerNameInput.value.trim();
+            if (name) { player = createPlayer(name); updateMainUI(); switchToScreen(dom.mainScreen); } 
+            else { alert('請輸入一個有效的名字！'); }
+        });
+        dom.adventureBtn.addEventListener('click', () => { playSound(sounds.click); startBattle(); });
+        dom.saveBtn.addEventListener('click', () => { playSound(sounds.click); saveGame(); });
+        dom.exitToTitleBtn.addEventListener('click', () => {
+             playSound(sounds.click);
+             if(confirm("確定要返回標題畫面嗎？建議先儲存進度。")) {
+                 player = null; currentBattle = null; switchToScreen(dom.titleScreen); checkSaveFile();
+             }
+        });
+        dom.typingInput.addEventListener('input', handleTypingInput);
+        dom.typingInput.addEventListener('keydown', checkSpell);
+        dom.retreatBtn.addEventListener('click', () => {
+            if (confirm("確定要從這場戰鬥中撤退嗎？")) {
+                playSound(sounds.defeat); endBattle(false);
+                dom.battleResultTitle.textContent = "你撤退了";
+                dom.battleResultRewards.textContent = "留得青山在，不怕沒柴燒。";
+            }
+        });
+        dom.battleResultContinueBtn.addEventListener('click', () => { playSound(sounds.click); dom.battleResultPopup.style.display = 'none'; switchToScreen(dom.mainScreen); });
+
+        // Initialization
+        window.addEventListener('load', () => { switchToScreen(dom.titleScreen); checkSaveFile(); });
+        document.body.addEventListener('click', initializeAudio, { once: true });
+        document.body.addEventListener('keydown', initializeAudio, { once: true });
+    </script>
+</body>
+</html>
